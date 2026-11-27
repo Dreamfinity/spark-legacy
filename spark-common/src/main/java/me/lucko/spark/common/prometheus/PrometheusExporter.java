@@ -132,6 +132,12 @@ public final class PrometheusExporter implements AutoCloseable {
     String render() {
         MetricWriter w = new MetricWriter();
 
+        // The windowed TPS/MSPT below only change when a tick ends, so a hung server thread freezes them at
+        // their last values; this counter stops instead, which is what a stall alert needs.
+        if (this.platform.getTickHook() != null) {
+            w.counter("spark_ticks_total", "Server ticks since spark started.", this.platform.getTickHook().getCurrentTick());
+        }
+
         TickStatistics ticks = this.platform.getTickStatistics();
         if (ticks != null) {
             String tps = "Ticks per second, averaged over the window (20 is full speed).";
